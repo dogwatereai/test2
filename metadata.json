@@ -1,0 +1,8 @@
+{
+  "name": "app test",
+  "description": "An AI-powered math tutor for undergraduate students. Create in-depth courses, track your progress, take study notes, and get step-by-step homework help in a persistent learning environment.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ]
+}

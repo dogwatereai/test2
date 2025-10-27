@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Math Mentor AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+        font-size: 16px; /* Establish a clear base font size */
+        /* FIX: Add word-wrap to prevent long strings from breaking layout */
+        overflow-wrap: break-word;
+      }
+      code, pre {
+        font-family: 'Roboto Mono', monospace;
+      }
+      
+       /* Simple animation for view transitions */
+      .view-container {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      .view {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        transition: transform 0.3s ease-in-out;
+      }
+      .view-enter {
+        transform: translateX(100%);
+      }
+      .view-enter-active {
+        transform: translateX(0);
+      }
+      .view-exit {
+        transform: translateX(0);
+      }
+      .view-exit-active {
+        transform: translateX(-100%);
+      }
+      .MathJax {
+        outline: none;
+      }
+      
+      /* Styles for collapsible derivations */
+      details {
+        border: 1px solid #e5e7eb; /* slate-200 */
+        border-radius: 0.5rem;
+        padding: 0.75rem 1rem;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+        background-color: #f8fafc; /* slate-50 */
+      }
+      .dark details {
+        border-color: #475569; /* slate-600 */
+        background-color: #1e293b; /* slate-800 */
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: #3b82f6; /* blue-500 */
+      }
+      .dark summary {
+        color: #60a5fa; /* blue-400 */
+      }
+      summary:focus {
+        outline: none;
+      }
+      summary::-webkit-details-marker {
+        color: #3b82f6;
+      }
+      .dark summary::-webkit-details-marker {
+        color: #60a5fa;
+      }
+
+      /* Annotation Styles */
+      .highlight-yellow { background-color: rgba(250, 204, 21, 0.4); }
+      .highlight-green { background-color: rgba(74, 222, 128, 0.3); }
+      .highlight-blue { background-color: rgba(96, 165, 250, 0.3); }
+      .highlight-pink { background-color: rgba(244, 114, 182, 0.3); }
+
+      .highlight-note {
+        position: relative;
+        background-color: rgba(251, 146, 60, 0.15); /* amber-400 with opacity */
+        border-bottom: 2px dotted #f59e0b; /* amber-500 */
+        cursor: pointer;
+      }
+      
+      /* Bookmark Hover Bubble */
+      .bookmark-bubble {
+        pointer-events: none;
+        transition: opacity 0.2s ease-in-out;
+      }
+
+      .bookmark-bubble::after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        border-width: 6px;
+        border-style: solid;
+        border-color: #fff transparent transparent transparent;
+      }
+
+      .dark .bookmark-bubble::after {
+        border-color: #334155 transparent transparent transparent; /* slate-700 */
+      }
+
+      /* Calculator Pad Styles (now used in modal) */
+      .calculator-pad-tab[data-active='true'] {
+        border-color: #3b82f6; /* blue-500 */
+        color: #3b82f6;
+      }
+      .dark .calculator-pad-tab[data-active='true'] {
+        color: #60a5fa; /* blue-400 */
+        border-color: #60a5fa;
+      }
+      .calculator-pad-symbol-button {
+        font-family: 'Inter', sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.5rem; /* Ensure consistent button height */
+      }
+      .prose .grid {
+        display: grid;
+      }
+      .prose .grid-cols-2 {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+       .prose .gap-4 {
+          gap: 1rem;
+      }
+      
+      /* Floating Action Button (FAB) */
+      .fab {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        z-index: 50;
+        width: 4rem;
+        height: 4rem;
+        border-radius: 9999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      }
+      
+      /* Floating Scratchpad Window */
+      .floating-window {
+        position: fixed;
+        z-index: 100;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        border: 1px solid #e2e8f0; /* slate-200 */
+        border-radius: 0.75rem;
+        background-color: white;
+        display: flex;
+        flex-direction: column;
+      }
+      .dark .floating-window {
+        border-color: #475569; /* slate-600 */
+        background-color: #1e293b; /* slate-800 */
+      }
+      .floating-window-header {
+        cursor: move;
+        flex-shrink: 0;
+      }
+
+      /* Styles for Theorem/Fact boxes */
+      .theorem-box {
+        position: relative; /* Needed for absolute positioning of save button */
+        background-color: #eff6ff; /* blue-50 */
+        border: 1px solid #bfdbfe; /* blue-200 */
+        border-radius: 0.5rem;
+        padding: 1.25rem;
+        margin-top: 1.5rem;
+        margin-bottom: 1.5rem;
+        white-space: pre-wrap; /* Preserve newlines */
+      }
+      .dark .theorem-box {
+        background-color: rgba(30, 64, 175, 0.1); /* blue-900 with alpha */
+        border-color: #3b82f6; /* blue-500 */
+      }
+      .theorem-box h4 {
+        font-weight: 600;
+        font-size: 1rem;
+        margin-top: 0;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #dbeafe; /* blue-200 */
+      }
+      .dark .theorem-box h4 {
+        border-bottom-color: #374151; /* gray-700 */
+      }
+      .prose .theorem-box p:first-of-type {
+        margin-top: 0;
+      }
+      .prose .theorem-box p:last-of-type {
+        margin-bottom: 0;
+      }
+
+      /* Styles for Example boxes */
+      .example-box {
+        background-color: #f8fafc; /* slate-50 */
+        border: 1px solid #e2e8f0; /* slate-200 */
+        border-radius: 0.5rem;
+        padding: 1.25rem;
+        margin-top: 1.5rem;
+        margin-bottom: 1.5rem;
+        white-space: pre-wrap; /* Preserve newlines */
+      }
+      .dark .example-box {
+        background-color: #1e293b; /* slate-800 */
+        border-color: #334155; /* slate-700 */
+      }
+      .example-box details {
+        border-color: #e5e7eb; /* slate-200 */
+        background-color: white;
+      }
+      .dark .example-box details {
+        border-color: #475569; /* slate-600 */
+        background-color: #0f172a; /* slate-900 */
+      }
+      .prose .example-box p:first-of-type {
+        margin-top: 0;
+      }
+      .prose .example-box p:last-of-type {
+        margin-bottom: 0;
+      }
+
+      /* NEW: Styles for Table boxes */
+      .table-box {
+        background-color: #eff6ff; /* blue-50 */
+        border: 1px solid #bfdbfe; /* blue-200 */
+        border-radius: 0.5rem;
+        padding: 1.25rem;
+        margin-top: 1.5rem;
+        margin-bottom: 1.5rem;
+        overflow-x: auto;
+      }
+      .dark .table-box {
+        background-color: rgba(30, 64, 175, 0.1); /* blue-900 with alpha */
+        border-color: #3b82f6; /* blue-500 */
+      }
+      .table-box table {
+        width: 100%;
+        margin-top: 0;
+        margin-bottom: 0;
+        background-color: white;
+      }
+      .dark .table-box table {
+        background-color: #1e293b; /* slate-800 */
+      }
+
+      /* NEW: Styles for saved facts sidebar truncation */
+      .fact-content-truncated {
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.27.0",
+    "react-markdown": "https://aistudiocdn.com/react-markdown@^10.1.0",
+    "rehype-raw": "https://aistudiocdn.com/rehype-raw@^7.0.0",
+    "rehype-breaks": "https://aistudiocdn.com/rehype-breaks@^4.0.0",
+    "file-saver": "https://aistudiocdn.com/file-saver@^2.0.5",
+    "jspdf": "https://aistudiocdn.com/jspdf@^3.0.3"
+  }
+}
+</script>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    svg: {
+      fontCache: 'global'
+    },
+    startup: {
+      ready: () => {
+        window.MathJax.startup.defaultReady();
+        // Prevents Flash of Unstyled Content (FOUC)
+        document.body.style.visibility = 'visible';
+      }
+    }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 transition-colors duration-300" style="visibility: hidden;">
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
